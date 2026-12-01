@@ -29,14 +29,16 @@ npm run build:web
 启动已构建的网关和网页：
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File scripts/start_lan_gateway.ps1 -GatewayHost 127.0.0.1
+npm run local:start
 ```
+
+Windows 启动命令通过 WMI 创建独立的隐藏后台进程，关闭启动终端后仍继续运行；守护进程会在网关异常退出后自动重启网关。注销或重启电脑后请再次运行启动命令。日志保存在 `.run/gateway-supervisor.out.log` 和 `.run/gateway-supervisor.err.log`。
 
 浏览器打开 `http://127.0.0.1:8787`，用原 Nova Chat 账号登录。修改代码后的开发模式可以分别在两个终端启动：
 
 ```powershell
 # 先停止后台网关，释放 8787 端口
-powershell -ExecutionPolicy Bypass -File scripts/stop_lan_gateway.ps1
+npm run local:stop
 npm run dev:gateway
 ```
 

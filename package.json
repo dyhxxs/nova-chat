@@ -33,6 +33,8 @@
     "packages/*"
   ],
   "scripts": {
+    "local:start": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/local_gateway.ps1",
+    "local:stop": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/local_gateway.ps1 -Stop",
     "dev": "concurrently -n gateway,mobile -c cyan,magenta npm:dev:gateway npm:dev:mobile",
     "predev:gateway": "npm run build -w @nova-chat/protocol",
     "dev:gateway": "npm run dev -w @nova-chat/gateway",
