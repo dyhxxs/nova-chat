@@ -30,6 +30,11 @@ artifacts/*
 
 # Temporary local GitHub credential handoff (never commit)
 .gh-token.txt
+/github.txt
+/zhanghu.txt
+
+# Private recovery archives, environment snapshots and database backups
+/.recovery/
 
 # Local relay credentials
 /key.txt
