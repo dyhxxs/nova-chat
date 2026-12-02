@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.1.39] - 2026-12-02
+
+- Add calendar and exact-date lookup within chat records.
+- Open conversations at the newest message and preserve the reading position during replies.
+- Improve long-history jumps and include all keyword matches and attachment-only previews.
+- Add optional App updates and separate web refresh notices, preserving drafts before refresh.
+- Keep the existing minimum supported version and retain accounts, conversations and signing identity.
+
 ## [1.1.27] - 2026-10-13
 
 ### Highlights

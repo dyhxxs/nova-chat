@@ -43,7 +43,7 @@ import { analyzeCompanionTurn } from './companionState.js';
 import { CompanionRuntime } from './companionRuntime.js';
 import { registerConversationSyncRoutes } from './conversationSyncRoutes.js';
 import { registerWebStatic } from './webStatic.js';
-import { APP_VERSION_CODE_HEADER, appUpdatePolicy, requiresAppUpdate, upgradeRequiredError } from './appUpdate.js';
+import { APP_VERSION_CODE_HEADER, appUpdatePolicy, webUpdatePolicy, requiresAppUpdate, upgradeRequiredError } from './appUpdate.js';
 import { GatewayMetrics, REQUEST_ID_HEADER, requestIdFromHeader } from './observability.js';
 
 declare module 'fastify' {
@@ -324,7 +324,7 @@ export async function buildServer(config: AppConfig): Promise<FastifyInstance> {
 
   app.get('/v1/app/update', async (_request, reply) => {
     reply.header('cache-control', 'no-store');
-    return { update: appUpdatePolicy(config) ?? null };
+    return { update: appUpdatePolicy(config) ?? null, web: webUpdatePolicy(config.webDir) };
   });
 
   const requireUser = (request: FastifyRequest, reply: FastifyReply): Principal | undefined => {

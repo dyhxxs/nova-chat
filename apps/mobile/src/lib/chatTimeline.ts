@@ -12,6 +12,45 @@ export function chatDayKey(timestamp: number): string {
   return dateKeyOf(new Date(timestamp));
 }
 
+export function chatDateLabel(timestamp: number): string {
+  const date = new Date(timestamp);
+  return `${date.getFullYear()}年${date.getMonth() + 1}月${date.getDate()}日`;
+}
+
+/** An integer month keeps navigation across December and leap years simple. */
+export function chatMonth(timestamp: number): number {
+  const date = new Date(timestamp);
+  return date.getFullYear() * 12 + date.getMonth();
+}
+
+export function chatCalendarDays(month: number): (number | null)[] {
+  const first = new Date(0);
+  first.setFullYear(Math.floor(month / 12), month % 12, 1);
+  first.setHours(0, 0, 0, 0);
+  const last = new Date(first);
+  last.setMonth(last.getMonth() + 1, 0);
+  const count = last.getDate();
+  const cells: (number | null)[] = Array.from({ length: first.getDay() }, () => null);
+  for (let day = 1; day <= count; day++) {
+    const date = new Date(first);
+    date.setDate(day);
+    cells.push(date.getTime());
+  }
+  while (cells.length % 7) cells.push(null);
+  return cells;
+}
+
+/** Parse a local calendar date without UTC shifts or Date's silent rollover. */
+export function parseChatDate(input: string): number | undefined {
+  const match = /^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/.exec(input.trim());
+  if (!match) return undefined;
+  const [, year, month, day] = match.map(Number);
+  const date = new Date(0);
+  date.setFullYear(year!, month! - 1, day!);
+  date.setHours(0, 0, 0, 0);
+  return date.getFullYear() === year && date.getMonth() === month! - 1 && date.getDate() === day ? date.getTime() : undefined;
+}
+
 function shiftedDayKey(now: number, deltaDays: number): string {
   const base = new Date(now);
   return dateKeyOf(new Date(base.getFullYear(), base.getMonth(), base.getDate() + deltaDays));
@@ -78,7 +117,7 @@ function messageSearchText(message: AppMessage): string {
 }
 
 /** Search one conversation like the history list: every word must appear, order-free. */
-export function searchChatMessages(messages: readonly AppMessage[], query: string, limit = 100): ChatSearchHit[] {
+export function searchChatMessages(messages: readonly AppMessage[], query: string, limit = Infinity): ChatSearchHit[] {
   const rawWords = query.trim().split(/\s+/).filter(Boolean);
   const words = rawWords.map(normalized);
   if (!words.length) return [];
@@ -88,7 +127,8 @@ export function searchChatMessages(messages: readonly AppMessage[], query: strin
     const text = normalized(messageSearchText(message));
     if (!words.every((word) => text.includes(word))) continue;
     const match = rawWords.find((raw) => message.content.toLocaleLowerCase().includes(raw.toLocaleLowerCase())) ?? rawWords[0]!;
-    hits.push({ message, snippet: snippetAround(message.content, match), match });
+    const preview = message.content || message.attachments.map((attachment) => attachment.name).join('、');
+    hits.push({ message, snippet: snippetAround(preview, match), match });
   }
   return hits;
 }

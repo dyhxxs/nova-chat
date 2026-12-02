@@ -10,8 +10,8 @@ describe('language study deck', () => {
   });
 
   it('grades a correct answer into a future review interval', () => {
-    const now = Date.now();
     const state = createStudyState('english');
+    const now = state.cards[0]!.dueAt;
     const first = dueStudyCards('english', state, now)[0]!;
     const next = gradeStudyCard('english', state, first.id, 4, now);
     const progress = next.cards.find((item) => item.cardId === first.id)!;

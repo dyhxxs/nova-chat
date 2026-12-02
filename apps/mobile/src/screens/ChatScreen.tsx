@@ -8,7 +8,7 @@ import { useConversationFork } from '../hooks/useConversationFork';
 import { SpeechControls } from '../components/SpeechControls';
 import { useReadAloud } from '../hooks/useReadAloud';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Alert, FlatList, Keyboard, Platform, Pressable, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { Alert, FlatList, Keyboard, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { ThemedText as Text } from '../components/ThemedText';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import * as DocumentPicker from 'expo-document-picker';
@@ -24,8 +24,9 @@ import { EmptyState } from '../components/EmptyState';
 import { IconButton } from '../components/IconButton';
 import { MessageBubble } from '../components/MessageBubble';
 import { ChatRecordsSheet } from '../components/ChatRecordsSheet';
+import { useChatScroll } from '../hooks/useChatScroll';
 import { buildConversationContext } from '../lib/conversationContext';
-import { buildChatTimeline, timelineDividerIndex, timelineMessageIndex, type ChatTimelineItem } from '../lib/chatTimeline';
+import { buildChatTimeline, type ChatTimelineItem } from '../lib/chatTimeline';
 import { uploadProgressPercent } from '../lib/uploadProgress';
 import { friendlyNetworkError } from '../lib/errorMessage';
 import { createId } from '../lib/id';
@@ -93,9 +94,6 @@ export function ChatScreen({ navigation }: Props) {
   // the header affordance on web as well also covers narrow in-app browsers
   // whose viewport width is not available during the first render.
   const showWebLanguage = Platform.OS === 'web';
-  const listRef = useRef<FlatList>(null);
-  const scrollTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
-  const autoFollow = useRef(true);
   // Keep one controller per request rather than one per conversation. This
   // lets a user send a follow-up while an earlier answer is still streaming.
   const activeGenerations = useRef(new Map<string, ActiveGeneration>());
@@ -116,7 +114,7 @@ export function ChatScreen({ navigation }: Props) {
   const [toolStatus, setToolStatus] = useState<Record<string, string>>({});
   const [optionsVisible, setOptionsVisible] = useState(false);
   const [recordsVisible, setRecordsVisible] = useState(false);
-  const [showScrollButton, setShowScrollButton] = useState(false);
+  const followBeforeRecords = useRef(true);
   const accessToken = useAppStore((state) => state.accessToken);
   const currentUser = useAppStore((state) => state.user);
   const newConversation = useAppStore((state) => state.newConversation);
@@ -183,6 +181,20 @@ export function ChatScreen({ navigation }: Props) {
     () => buildChatTimeline(conversation?.messages ?? []),
     [conversation?.messages],
   );
+  const { listRef, autoFollow, showScrollButton, scrollToBottom, scheduleScrollToBottom, clearScrollTimers,
+    pauseAutoFollow, onScroll, onScrollToIndexFailed, onViewableItemsChanged, viewabilityConfig, jumpToItem } = useChatScroll(navigation, conversation?.id ?? '', timeline);
+  const openRecords = useCallback(() => {
+    followBeforeRecords.current = autoFollow.current;
+    pauseAutoFollow();
+    Keyboard.dismiss();
+    setRecordsVisible(true);
+  }, [pauseAutoFollow]);
+  const closeRecords = useCallback(() => {
+    setRecordsVisible(false);
+    Keyboard.dismiss();
+    if (followBeforeRecords.current) scrollToBottom(false);
+  }, [scrollToBottom]);
+  useEffect(() => { setRecordsVisible(false); }, [conversation?.id]);
   useEffect(() => {
     const markRead = () => {
       const id = useAppStore.getState().activeConversationId;
@@ -220,32 +232,9 @@ export function ChatScreen({ navigation }: Props) {
   const generating = Boolean(conversation?.messages.some((message) => message.status === 'streaming'));
   const uploading = uploadingConversations.has(currentConversationId);
 
-  const clearScrollTimers = useCallback(() => {
-    for (const timer of scrollTimers.current) clearTimeout(timer);
-    scrollTimers.current = [];
-  }, []);
-
-  const scrollToBottom = useCallback((animated = true) => {
-    autoFollow.current = true;
-    setShowScrollButton(false);
-    requestAnimationFrame(() => listRef.current?.scrollToEnd({ animated }));
-  }, []);
-
-  const scheduleScrollToBottom = useCallback((force = false) => {
-    if (force) autoFollow.current = true;
-    if (!force && !autoFollow.current) return;
-    clearScrollTimers();
-    // Android lays out the IME, the composer and the FlatList in separate
-    // frames. Repeating the scroll after each frame keeps the newest message
-    // above the keyboard, like a native chat app.
-    scrollTimers.current = [0, 80, 180, 320, 500].map((delay) => setTimeout(() => {
-      if (autoFollow.current) scrollToBottom(delay > 0);
-    }, delay));
-  }, [clearScrollTimers, scrollToBottom]);
-
   const isVisibleConversation = useCallback((conversationId: string) => (
-    useAppStore.getState().activeConversationId === conversationId
-  ), []);
+    useAppStore.getState().activeConversationId === conversationId && navigation.isFocused?.() !== false
+  ), [navigation]);
 
   const removeActiveGeneration = useCallback((conversationId: string, requestId: string) => {
     const active = activeGenerations.current.get(requestId);
@@ -293,7 +282,7 @@ export function ChatScreen({ navigation }: Props) {
       headerLeft: () => <IconButton name={companion ? "chevron-back" : "menu-outline"} accessibilityLabel={companion ? "返回人设对话列表" : "打开对话历史"} onPress={() => { if (companion && conversation?.companionId) navigation.navigate('CompanionConversations', { companionId: conversation.companionId, companionName: companionProfile?.name || conversation.companionName || 'TA' }); else navigation.navigate('History'); }} />,
       headerRight: () => (
         <View style={styles.headerActions}>
-          <IconButton name="search-outline" accessibilityLabel="搜索聊天记录" onPress={() => { Keyboard.dismiss(); setRecordsVisible(true); }} />
+          <IconButton name="search-outline" accessibilityLabel="查找聊天记录与日期" onPress={openRecords} />
           <IconButton name="add-outline" accessibilityLabel="新建对话" onPress={() => { if (companion && conversation?.companionId) useAppStore.getState().newCompanionConversation(conversation.companionId, companionProfile?.name || conversation.companionName || 'TA'); else newConversation(); void Haptics.selectionAsync(); }} />
           <IconButton name={companion ? "person-outline" : "heart-outline"} accessibilityLabel={companion ? "角色与长相设置" : "打开 AI 陪伴"} onPress={() => navigation.navigate('Companions', companion ? { editId: conversation?.companionId } : undefined)} />
           {showWebLanguage && !companion && <IconButton name="language-outline" accessibilityLabel="打开语言学习" onPress={() => navigation.navigate('LanguageLearning')} />}
@@ -301,7 +290,7 @@ export function ChatScreen({ navigation }: Props) {
         </View>
       ),
     });
-  }, [companion, companionProfile?.name, generating, conversation?.companionId, connectionStatus, conversation?.companionName, conversation?.kind, conversation?.title, navigation, newConversation, openOptions, settings.model, showWebLanguage, theme.colors.danger, theme.colors.success, theme.colors.text, theme.colors.textSecondary, theme.colors.textTertiary, theme.colors.warning, theme.fonts.bold, theme.fonts.medium, theme.fonts.regular]);
+  }, [companion, companionProfile?.name, generating, conversation?.companionId, connectionStatus, conversation?.companionName, conversation?.kind, conversation?.title, navigation, newConversation, openOptions, openRecords, settings.model, showWebLanguage, theme.colors.danger, theme.colors.success, theme.colors.text, theme.colors.textSecondary, theme.colors.textTertiary, theme.colors.warning, theme.fonts.bold, theme.fonts.medium, theme.fonts.regular]);
 
   const runGeneration = useCallback((conversationId: string, assistantMessageId: string): boolean => {
     const currentState = useAppStore.getState();
@@ -368,11 +357,9 @@ export function ChatScreen({ navigation }: Props) {
         }),
         onDelta: (delta) => {
           appendDelta(conversationId, assistantMessageId, delta, requestId);
-          if (isVisibleConversation(conversationId) && autoFollow.current) scrollToBottom(false);
         },
         onTextSnapshot: (text) => {
           replaceAssistantContent(conversationId, assistantMessageId, text, requestId);
-          if (isVisibleConversation(conversationId) && autoFollow.current) scrollToBottom(false);
         },
         onDone: (details) => {
           if (frozenOptions.knowledgeBase && !details.knowledge) {
@@ -392,7 +379,7 @@ export function ChatScreen({ navigation }: Props) {
           setConnectionStatus('online');
           if (isVisibleConversation(conversationId)) {
             void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-            scrollToBottom();
+            if (autoFollow.current) scrollToBottom();
           }
         },
         onCancelled: () => {
@@ -407,7 +394,7 @@ export function ChatScreen({ navigation }: Props) {
           if (['network_error', 'connection_closed', 'hello_timeout', 'stream_stalled'].includes(error.code)) setConnectionStatus('offline');
           if (isVisibleConversation(conversationId)) {
             void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-            scrollToBottom();
+            if (autoFollow.current) scrollToBottom();
           }
         },
       },
@@ -703,26 +690,16 @@ export function ChatScreen({ navigation }: Props) {
   }, [conversation, failAssistant, prepareRegeneration, runGeneration]);
 
   const jumpToMessage = useCallback((messageId: string) => {
-    const index = timelineMessageIndex(timeline, messageId);
-    if (index < 0) return;
-    autoFollow.current = false;
-    setShowScrollButton(true);
     setRecordsVisible(false);
-    requestAnimationFrame(() => {
-      listRef.current?.scrollToIndex({ index, animated: true, viewPosition: 0.5 });
-    });
-  }, [timeline]);
+    Keyboard.dismiss();
+    jumpToItem(messageId, 0.5);
+  }, [jumpToItem]);
 
   const jumpToDay = useCallback((dividerKey: string) => {
-    const index = timelineDividerIndex(timeline, dividerKey);
-    if (index < 0) return;
-    autoFollow.current = false;
-    setShowScrollButton(true);
     setRecordsVisible(false);
-    requestAnimationFrame(() => {
-      listRef.current?.scrollToIndex({ index, animated: true, viewPosition: 0 });
-    });
-  }, [timeline]);
+    Keyboard.dismiss();
+    jumpToItem(dividerKey, 0);
+  }, [jumpToItem]);
 
   useEffect(() => {
     // The render that scheduled this effect may predate a send, retry, or
@@ -756,11 +733,9 @@ export function ChatScreen({ navigation }: Props) {
             }),
             onDelta: (delta) => {
               appendDelta(item.id, message.id, delta, requestId);
-              if (isVisibleConversation(item.id) && autoFollow.current) scrollToBottom(false);
             },
             onTextSnapshot: (text) => {
               replaceAssistantContent(item.id, message.id, text, requestId);
-              if (isVisibleConversation(item.id) && autoFollow.current) scrollToBottom(false);
             },
             onDone: (details) => {
               if (message.generationOptions?.knowledgeBase && !details.knowledge) {
@@ -778,7 +753,7 @@ export function ChatScreen({ navigation }: Props) {
               });
               removeActiveGeneration(item.id, requestId);
               setConnectionStatus('online');
-              if (isVisibleConversation(item.id)) scrollToBottom();
+              if (isVisibleConversation(item.id) && autoFollow.current) scrollToBottom();
             },
             onCancelled: () => {
               cancelAssistant(item.id, message.id, requestId);
@@ -829,16 +804,8 @@ export function ChatScreen({ navigation }: Props) {
     }));
     return () => {
       subscriptions.forEach((subscription) => subscription.remove());
-      clearScrollTimers();
     };
-  }, [clearScrollTimers, recordsVisible, scheduleScrollToBottom]);
-
-  const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
-    const { contentOffset, contentSize, layoutMeasurement } = event.nativeEvent;
-    const nearBottom = contentSize.height - (contentOffset.y + layoutMeasurement.height) < 120;
-    autoFollow.current = nearBottom;
-    setShowScrollButton(!nearBottom);
-  };
+  }, [recordsVisible, scheduleScrollToBottom]);
 
   if (!conversation) return null;
   const reasoningLabel = reasoningLabels[settings.reasoningEffort] ?? '中等思考';
@@ -857,6 +824,7 @@ export function ChatScreen({ navigation }: Props) {
         />
       ) : (
         <FlatList
+          key={conversation.id}
           ref={listRef}
           style={styles.messageList}
           data={timeline}
@@ -890,11 +858,13 @@ export function ChatScreen({ navigation }: Props) {
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode={Platform.OS === 'web' ? 'none' : Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
           onScroll={onScroll}
+          onScrollBeginDrag={pauseAutoFollow}
           scrollEventThrottle={80}
           onContentSizeChange={() => { scheduleScrollToBottom(false); }}
-          onScrollToIndexFailed={({ index, averageItemLength }) => {
-            listRef.current?.scrollToOffset({ offset: averageItemLength * index, animated: true });
-          }}
+          onLayout={() => { scheduleScrollToBottom(false); }}
+          onScrollToIndexFailed={onScrollToIndexFailed}
+          onViewableItemsChanged={onViewableItemsChanged}
+          viewabilityConfig={viewabilityConfig}
           ListFooterComponent={companion ? null : <Text style={[styles.disclaimer, { color: theme.colors.textTertiary, fontFamily: theme.fonts.regular }]}>AI 可能会出错，重要信息请核实。</Text>}
         />
       )}
@@ -964,10 +934,11 @@ export function ChatScreen({ navigation }: Props) {
         onClose={() => setOptionsVisible(false)}
       />
       <ChatRecordsSheet
+        key={conversation.id}
         visible={recordsVisible}
         companionName={companion ? (companionProfile?.name || conversation.companionName) : undefined}
         timeline={timeline}
-        onClose={() => setRecordsVisible(false)}
+        onClose={closeRecords}
         onJumpMessage={jumpToMessage}
         onJumpDay={jumpToDay}
       />

@@ -9,7 +9,7 @@ import { DiagnosticsScreen } from './src/screens/DiagnosticsScreen';
 import { AssistantsScreen } from './src/screens/AssistantsScreen';
 import { CompanionsScreen } from './src/screens/CompanionsScreen';
 import { useEffect } from 'react';
-import { ActivityIndicator, AppState, Linking, Modal, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, AppState, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -28,8 +28,7 @@ import { LanguageLearningScreen } from './src/screens/LanguageLearningScreen';
 import { ProfileScreen } from './src/screens/ProfileScreen';
 import { SettingsScreen } from './src/screens/SettingsScreen';
 import { useSessionRecovery } from './src/hooks/useSessionRecovery';
-import { applyAppUpdate, useAppUpdateStore } from './src/lib/appUpdate';
-import { fetchAppUpdate } from './src/services/gatewayApiClient';
+import { AppUpdateNotice } from './src/components/AppUpdateNotice';
 import { SecurityScreen } from './src/screens/SecurityScreen';
 import { DataScreen } from './src/screens/DataScreen';
 import { SavedScreen } from './src/screens/SavedScreen';
@@ -38,45 +37,6 @@ import type { RootStackParamList } from './src/types';
 
 void SplashScreen.preventAutoHideAsync();
 const Stack = createNativeStackNavigator<RootStackParamList>();
-
-function UpdateRequiredGate() {
-  const theme = useAppTheme();
-  const hydrated = useAppStore((state) => state.hydrated);
-  const serverUrl = useAppStore((state) => state.settings.serverUrl);
-  const required = useAppUpdateStore((state) => state.required);
-
-  useEffect(() => {
-    if (!hydrated || !serverUrl.trim()) return;
-    let disposed = false;
-    const check = async () => {
-      try {
-        const result = await fetchAppUpdate(serverUrl);
-        if (!disposed) applyAppUpdate(serverUrl, result.update);
-      } catch {
-        // Temporary network failure must not turn into a false update lock.
-      }
-    };
-    void check();
-    const subscription = AppState.addEventListener('change', (state) => {
-      if (state === 'active') void check();
-    });
-    return () => { disposed = true; subscription.remove(); };
-  }, [hydrated, serverUrl]);
-
-  if (!required) return null;
-  const openDownload = () => { void Linking.openURL(required.downloadUrl).catch(() => undefined); };
-  return <Modal visible transparent animationType="fade" onRequestClose={() => undefined}>
-    <View style={updateStyles.backdrop}>
-      <View accessibilityRole="alert" style={[updateStyles.card, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border }]}>
-        <Text style={[updateStyles.title, { color: theme.colors.text }]}>请更新 Nova Chat</Text>
-        <Text style={[updateStyles.body, { color: theme.colors.textSecondary }]}>{required.message}。当前版本已停止维护，请更新到 {required.latestVersion} 后继续使用。</Text>
-        <Pressable accessibilityRole="button" onPress={openDownload} style={[updateStyles.button, { backgroundColor: theme.colors.primary }]}>
-          <Text style={[updateStyles.buttonText, { color: theme.dark ? theme.colors.background : '#FFFFFF' }]}>立即更新</Text>
-        </Pressable>
-      </View>
-    </View>
-  </Modal>;
-}
 
 function AppContent() {
   useCompanionNotifications();
@@ -109,7 +69,7 @@ function AppContent() {
   }, []);
   useEffect(() => { if (hydrated && (fontsLoaded || fontError)) void SplashScreen.hideAsync(); }, [fontError, fontsLoaded, hydrated]);
 
-  const updateGate = <UpdateRequiredGate />;
+  const updateGate = <AppUpdateNotice />;
 
   if (hydrated && authStatus === 'unknown' && sessionError && (fontsLoaded || fontError)) {
     return <>{<View style={[styles.loading, { backgroundColor: theme.colors.background, padding: 28, gap: 20 }]}>
@@ -180,12 +140,4 @@ function AppContent() {
 export default function App() {
   return <GestureHandlerRootView style={styles.root}><SafeAreaProvider><AppErrorBoundary><AppContent /></AppErrorBoundary></SafeAreaProvider></GestureHandlerRootView>;
 }
-const updateStyles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', alignItems: 'center', justifyContent: 'center', padding: 24 },
-  card: { width: '100%', maxWidth: 420, borderRadius: 22, borderWidth: StyleSheet.hairlineWidth, padding: 24, gap: 16 },
-  title: { fontSize: 21, fontWeight: '800' as const },
-  body: { fontSize: 15, lineHeight: 23 },
-  button: { minHeight: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 },
-  buttonText: { fontSize: 15, fontWeight: '700' as const },
-});
 const styles = StyleSheet.create({ root: { flex: 1 }, loading: { flex: 1, alignItems: 'center', justifyContent: 'center' }, desktopShell: { flex: 1, flexDirection: 'row' }, desktopContent: { flex: 1, minWidth: 0 } });

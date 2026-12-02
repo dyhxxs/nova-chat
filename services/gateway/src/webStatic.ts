@@ -44,8 +44,8 @@ export function registerWebStatic(app: FastifyInstance, webDir: string) {
   };
 
   const sendFile = (reply: FastifyReply, filePath: string) => {
-    const isHtml = filePath.endsWith('index.html');
-    reply.header('cache-control', isHtml ? 'no-cache' : 'public, max-age=31536000, immutable');
+    const stableManifest = ['index.html', 'version.json', 'metadata.json'].includes(path.basename(filePath));
+    reply.header('cache-control', stableManifest ? 'no-cache' : 'public, max-age=31536000, immutable');
     reply.type(MIME[path.extname(filePath).toLowerCase()] ?? 'application/octet-stream');
     return reply.send(createReadStream(filePath));
   };

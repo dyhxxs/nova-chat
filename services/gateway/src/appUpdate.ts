@@ -1,4 +1,6 @@
-import { APP_VERSION_CODE_HEADER, type AppUpdate } from '@nova-chat/protocol';
+import { readFileSync, statSync } from 'node:fs';
+import path from 'node:path';
+import { APP_VERSION_CODE_HEADER, webReleaseSchema, type AppUpdate, type WebRelease } from '@nova-chat/protocol';
 import type { AppConfig } from './config.js';
 
 export function appUpdatePolicy(config: AppConfig): AppUpdate | undefined {
@@ -9,7 +11,19 @@ export function appUpdatePolicy(config: AppConfig): AppUpdate | undefined {
     latestVersionCode: config.latestAppVersionCode,
     downloadUrl: config.appDownloadUrl,
     message: '当前版本已停止维护，请更新到最新版后继续使用',
+    ...(config.appReleaseNotes ? { releaseNotes: config.appReleaseNotes } : {}),
   };
+}
+
+/** Advertise the web build that is actually deployed, independently of the APK. */
+export function webUpdatePolicy(webDir: string): WebRelease | null {
+  if (!webDir) return null;
+  try {
+    const file = path.join(webDir, 'version.json');
+    if (statSync(file).size > 16_384) return null;
+    const parsed = webReleaseSchema.safeParse(JSON.parse(readFileSync(file, 'utf8')));
+    return parsed.success ? parsed.data : null;
+  } catch { return null; }
 }
 
 export function requiresAppUpdate(config: AppConfig, value: unknown): boolean {

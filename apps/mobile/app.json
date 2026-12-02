@@ -2,7 +2,7 @@
   "expo": {
     "name": "Nova Chat",
     "slug": "nova-chat",
-    "version": "1.1.38",
+    "version": "1.1.39",
     "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -16,7 +16,7 @@
           "NSAllowsLocalNetworking": true
         }
       },
-      "buildNumber": "40"
+      "buildNumber": "41"
     },
     "android": {
       "package": "com.novachat.mobile",
@@ -32,7 +32,7 @@
         "android.permission.WRITE_EXTERNAL_STORAGE",
         "android.permission.SYSTEM_ALERT_WINDOW"
       ],
-      "versionCode": 40,
+      "versionCode": 41,
       "softwareKeyboardLayoutMode": "resize",
       "allowBackup": false
     },
@@ -85,6 +85,9 @@
           "color": "#386757"
         }
       ]
-    ]
+    ],
+    "extra": {
+      "releaseNotes": "新增聊天记录日历和日期查找；再次进入会话回到最新消息；修复翻阅旧记录时被拉走、长记录定位和附件搜索；新增网页刷新及 App 可选更新提醒。"
+    }
   }
 }

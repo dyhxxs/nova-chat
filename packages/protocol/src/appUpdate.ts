@@ -11,5 +11,13 @@ export const appUpdateSchema = z.object({
     return url.protocol === 'https:' && !url.username && !url.password;
   }),
   message: z.string().min(1).max(1000),
+  releaseNotes: z.string().max(2000).optional(),
 }).refine((value) => value.latestVersionCode >= value.minimumVersionCode);
 export type AppUpdate = z.infer<typeof appUpdateSchema>;
+
+export const webReleaseSchema = z.object({
+  version: z.string().regex(/^\d+\.\d+\.\d+$/),
+  versionCode: z.number().int().positive().safe(),
+  releaseNotes: z.string().max(2000).optional(),
+});
+export type WebRelease = z.infer<typeof webReleaseSchema>;

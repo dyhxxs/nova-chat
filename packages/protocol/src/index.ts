@@ -1,5 +1,5 @@
 import { z } from 'zod';
-export { APP_VERSION_HEADER, APP_VERSION_CODE_HEADER, appUpdateSchema, type AppUpdate } from './appUpdate.js';
+export { APP_VERSION_HEADER, APP_VERSION_CODE_HEADER, appUpdateSchema, webReleaseSchema, type AppUpdate, type WebRelease } from './appUpdate.js';
 export { COMPANION_DEFAULT_PERSONA_PROMPT } from './companionPersona.js';
 
 // Companion v2 adds appearance; v3 adds a full persona prompt. Legacy clients opt in by header.

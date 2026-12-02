@@ -1,8 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildChatTimeline,
+  chatCalendarDays,
   chatClock,
+  chatDateLabel,
+  chatDayKey,
   chatDayLabel,
+  chatMonth,
+  parseChatDate,
   searchChatMessages,
   timelineDividerIndex,
   timelineMessageIndex,
@@ -30,6 +35,28 @@ describe('chatDayLabel', () => {
 describe('chatClock', () => {
   it('renders 24-hour HH:mm', () => {
     expect(chatClock(new Date(2025, 11, 3, 9, 5).getTime())).toMatch(/^\d{2}:\d{2}$/);
+  });
+});
+
+describe('calendar date lookup', () => {
+  it('handles leap days and rejects rolled-over or malformed dates', () => {
+    expect(parseChatDate('2024-02-29')).toBe(new Date(2024, 1, 29).getTime());
+    expect(parseChatDate('2026/12/2')).toBe(new Date(2026, 11, 2).getTime());
+    for (const input of ['2025-02-29', '2026-13-01', '2026-12-32', '2026-00-01', '2026-12-00', '12-02', '']) {
+      expect(parseChatDate(input)).toBeUndefined();
+    }
+  });
+
+  it('uses local dates around midnight and builds complete calendar weeks', () => {
+    const timestamp = parseChatDate('2024-02-29')!;
+    expect(chatDayKey(timestamp)).toBe('2024-2-29');
+    expect(chatDateLabel(timestamp)).toBe('2024年2月29日');
+    const calendar = chatCalendarDays(chatMonth(timestamp));
+    expect(calendar).toHaveLength(35);
+    expect(calendar.slice(0, 4)).toEqual([null, null, null, null]);
+    expect(calendar.filter((day) => day !== null)).toHaveLength(29);
+    expect(calendar).toContain(timestamp);
+    expect(chatMonth(new Date(2026, 0, 1).getTime()) - chatMonth(new Date(2025, 11, 1).getTime())).toBe(1);
   });
 });
 
@@ -75,6 +102,13 @@ describe('timeline index helpers', () => {
 });
 
 describe('searchChatMessages', () => {
+  it('includes older matches beyond 100 records and names attachment-only results', () => {
+    const messages = Array.from({ length: 150 }, (_, index) => message(`m${index}`, now + index, '同一个关键词'));
+    expect(searchChatMessages(messages, '关键词')).toHaveLength(150);
+    expect(searchChatMessages(messages, '关键词', 10)).toHaveLength(10);
+    const file = { ...message('file', now, ''), attachments: [{ id: 'file', name: '季度报告.pdf', mimeType: 'application/pdf', size: 10, kind: 'document' as const }] };
+    expect(searchChatMessages([file], '报告')[0]?.snippet).toBe('季度报告.pdf');
+  });
   it('matches content and attachment names, newest first, all words required', () => {
     const messages: AppMessage[] = [
       message('a', now - 3000, '帮我写一封邮件给客户'),

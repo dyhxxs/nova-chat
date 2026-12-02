@@ -10,7 +10,7 @@ import type { RecordedVoice } from '../lib/voice';
 import { normalizeUserProfile } from '../lib/userDisplayName';
 import { GatewayUploadResponseError, parseGatewayUploadResponse } from './gatewayUploadResponse';
 import { appVersionHeaders, reportUpgradeRequired } from '../lib/appUpdate';
-import type { AppUpdate } from '@nova-chat/protocol';
+import type { AppUpdate, WebRelease } from '@nova-chat/protocol';
 
 export class GatewayApiError extends Error {
   constructor(readonly code: string, message: string, readonly retryable: boolean, readonly status: number, readonly details?: AppUpdate) {
@@ -194,7 +194,7 @@ export function fetchSetupStatus(serverUrl: string): Promise<SetupStatus> {
   return requestJson(serverUrl, '/v1/setup/status');
 }
 
-export function fetchAppUpdate(serverUrl: string, signal?: AbortSignal): Promise<{ update: AppUpdate | null }> {
+export function fetchAppUpdate(serverUrl: string, signal?: AbortSignal): Promise<{ update: AppUpdate | null; web?: WebRelease | null }> {
   return requestJson(serverUrl, '/v1/app/update', { signal });
 }
 

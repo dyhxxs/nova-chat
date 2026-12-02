@@ -73,6 +73,25 @@ describe('ChatScreen generation lifecycle', () => {
  });
 });
 
+describe('history browsing while an answer is running', () => {
+ it.each(['done', 'error', 'recovered'] as const)('does not pull history to the bottom on %s', async (terminal) => {
+  if (terminal === 'recovered') {
+   const turn = useAppStore.getState().beginTurn('historical');
+   useAppStore.getState().bindAssistantGeneration(turn.conversationId, turn.assistantMessageId, { requestId: 'history-request', options: { reasoningEffort: 'low', verbosity: 'low', maxOutputTokens: 256, webSearch: false, codeInterpreter: false } });
+  }
+  await mount();
+  if (terminal !== 'recovered') await act(async () => { await mocks.composer.onSend('hello'); });
+  const { handlers, request } = (terminal === 'recovered' ? mocks.resume : mocks.start).mock.calls[0]![0];
+  await act(async () => {
+   root!.root.findByType('FlatList' as any).props.onScrollBeginDrag();
+   root!.root.findByType('FlatList' as any).props.onScroll({ nativeEvent: { contentOffset: { y: 100 }, contentSize: { height: 5000 }, layoutMeasurement: { height: 600 } } });
+   if (terminal === 'error') handlers.onError({ code: 'network_error', message: 'synthetic', retryable: true });
+   else handlers.onDone({ type: 'done', requestId: request?.requestId ?? 'history-request', model: 'model-a' });
+  });
+  expect(root!.root.findAllByType('Pressable' as any).some(node => node.props.accessibilityLabel === '回到最新消息')).toBe(true);
+ });
+});
+
 describe('terminal, retry and recovery ownership', () => {
  it('does not restore or cancel when a controller completes synchronously during startup', async () => {
   mocks.start.mockImplementationOnce(({handlers,request})=>{handlers.onDelta('OK');handlers.onDone({type:'done',requestId:request.requestId,model:'model-a'});const c={cancel:vi.fn(),dispose:vi.fn()};controllers.push(c);return c;});
