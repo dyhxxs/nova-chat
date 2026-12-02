@@ -6,7 +6,7 @@
 
 <p align="center">
   <a href="https://github.com/dyhxxs/nova-chat/actions/workflows/ci.yml"><img src="https://github.com/dyhxxs/nova-chat/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
-  <img src="https://img.shields.io/badge/source-v1.1.31-356859" alt="Source version 1.1.31">
+  <img src="https://img.shields.io/badge/source-v1.1.39-356859" alt="Source version 1.1.39">
   <img src="https://img.shields.io/badge/Android-first-668975" alt="Android first">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-556b60" alt="MIT license"></a>
 </p>
@@ -52,9 +52,9 @@ Administrators can configure regular chat, companion chat and companion images s
 
 ## Current version
 
-Source version: **1.1.31 / Android versionCode 33**. This release includes voice messages, companion conversations, personal knowledge, account security, backup and chat branching, plus gateway probes, request correlation, login protection, graceful draining, administrator audit logs and optional Prometheus metrics. Android installation, real companion conversations and character photos have been checked in MuMu. iOS and Web client code is included; native iOS installation and broader physical-device coverage still need verification.
+Current version: **1.1.39 / Android versionCode 41**. This release adds calendar and exact-date chat history lookup, opens conversations at the latest message, preserves history reading positions during streaming, and improves long-history jumps and attachment search. Web refresh notices save drafts first, and App updates support a Later action. The server and web client are deployed; APK identity, signing, embedded gateway and 16KB alignment are verified. Physical-phone and native iOS installation were not tested. At publication, the existing model service rejected authentication and needs a valid administrator-supplied provider key before live chat can pass.
 
-This update publishes source code. The current public 1.1.31 Android builds are available from the [download page](https://134.175.139.81/download/): use the [ARM64 APK](https://134.175.139.81/downloads/NovaChat-1.1.31-android-arm64.apk) for most phones or the [universal APK](https://134.175.139.81/downloads/NovaChat-1.1.31-android-universal.apk) for multi-ABI compatibility. See the [1.1.31 notes](docs/RELEASE_1.1.31.md) for sizes and SHA-256 values, or open the [GitHub Release v1.1.31](https://github.com/dyhxxs/nova-chat/releases/tag/v1.1.31).
+The [download page](https://134.175.139.81/download/) provides the [1.1.39 Android 64-bit APK](https://134.175.139.81/downloads/NovaChat-1.1.39-android-universal.apk) for ARM64 phones and x86_64 emulators. Cover-install it to retain local records and the published signing identity. The supported minimum remains versionCode 40. Existing 1.1.38 users need to install this version once to receive future optional update notices. See the [1.1.39 release record](docs/RELEASE_1.1.39.md) for size, SHA-256 and validation limits.
 
 ## Get started
 

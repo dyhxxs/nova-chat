@@ -8,7 +8,7 @@
 
 <p align="center">
   <a href="https://github.com/dyhxxs/nova-chat/actions/workflows/ci.yml"><img src="https://github.com/dyhxxs/nova-chat/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
-  <img src="https://img.shields.io/badge/source-v1.1.31-356859" alt="Source version 1.1.31">
+  <img src="https://img.shields.io/badge/source-v1.1.39-356859" alt="Source version 1.1.39">
   <img src="https://img.shields.io/badge/Android-first-668975" alt="Android first">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-556b60" alt="MIT license"></a>
   <a href="https://github.com/dyhxxs/nova-chat/stargazers"><img src="https://img.shields.io/github/stars/dyhxxs/nova-chat?style=flat&color=356859" alt="GitHub stars"></a>
@@ -71,11 +71,11 @@
 
 ## 当前版本
 
-当前源码为 **1.1.31 / Android versionCode 33**。本版包含语音消息、陪伴体验、资料库、账户安全、备份和聊天分支功能，并补充 Gateway 的运行探针、请求关联、登录保护、优雅下线、管理员审计日志和可选 Prometheus 指标。
+当前版本为 **1.1.39 / Android versionCode 41**。本次新增聊天记录日历和指定日期查找，修复再次进入会话的位置、翻阅历史时的自动滚动、长记录定位和附件搜索，并加入网页刷新及 App 可选更新提醒。
 
-Android 已完成 MuMu 安装与实际聊天、照片验证。项目同时包含可直接构建并托管的网页端（React Native Web）：运行 `npm run build:web` 生成静态站点，由网关通过 `WEB_DIR` 同源托管，Safari/Chrome 打开即可使用，页面自适应手机与电脑。iOS 原生安装与完整真机覆盖仍需继续验证。
+服务器和网页已更新，Android 安装包通过包名、签名、内置网关和 16KB 对齐验证。项目同时包含 React Native Web：运行 `npm run build:web` 生成静态站点及版本清单，由网关通过 `WEB_DIR` 同源托管。本次未进行真机安装或原生 iOS 安装验证；发布时现有模型服务返回鉴权错误，需要管理员更新可用密钥后才能完成真实聊天验收。
 
-本次发布的是源码更新。当前公网 1.1.31 安装包可从[下载页](https://134.175.139.81/download/)获取：大多数手机推荐 [ARM64 APK](https://134.175.139.81/downloads/NovaChat-1.1.31-android-arm64.apk)，需要多架构兼容时使用[通用 APK](https://134.175.139.81/downloads/NovaChat-1.1.31-android-universal.apk)。文件大小和 SHA-256 见 [1.1.31 更新说明](docs/RELEASE_1.1.31.md)，也可以直接查看 [GitHub Release v1.1.31](https://github.com/dyhxxs/nova-chat/releases/tag/v1.1.31)。
+从[下载页](https://134.175.139.81/download/)获取 [1.1.39 Android 64 位安装包](https://134.175.139.81/downloads/NovaChat-1.1.39-android-universal.apk)，支持 ARM64 手机和 x86_64 模拟器。直接覆盖安装，沿用旧版签名并保留原记录；最低支持版本仍为 40。旧 1.1.38 App 需要手动覆盖安装一次，此后支持可选更新提示。大小和 SHA-256 见 [1.1.39 发布记录](docs/RELEASE_1.1.39.md)。
 
 ## 五分钟开始
 
